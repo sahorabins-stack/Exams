@@ -1,20 +1,4 @@
-const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwOrMEX19gFv0YkVnKnimA9lV3B4iFuy9hIFgaS7eCvxyLTD4LAFzzGmktGe7qsbqo-DA/exec';
 
-async function callGas(fn, args = []) {
-  const res = await fetch(APPS_SCRIPT_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ fn: fn, args: args })
-  });
-  if (!res.ok) {
-    throw new Error('Network error (' + res.status + ') contacting Apps Script.');
-  }
-  const data = await res.json();
-  if (!data.ok) {
-    throw new Error(data.error || ('Error running ' + fn));
-  }
-  return data.result;
-}
 
 (function () {
   function getInitials(name) {
