@@ -27,11 +27,8 @@
 <div class="portal-nav-links" id="navLinks">
     <a href="./index.html" class="portal-nav-btn">TimeSheet</a>
     <a href="./approve.html" class="portal-nav-btn active">Head of Exams Authorisation</a>
+    </div>
 </div>
-
-            
-        </div>
-
         <!-- LOCK SCREEN CARD -->
         <div id="lockScreen" class="auth-card">
             <div class="auth-card-header">
@@ -158,7 +155,7 @@
 
                     <div class="toolbar">
                         <div class="filters">
-                            <select id="statusFilter" onchange="renderTable()">
+                            <select id="statusFilter" class="fancy" onchange="renderTable()">
                                 <option value="Pending">Pending Only</option>
                                 <option value="">All Claims</option>
                                 <option value="Approved">Approved Only</option>
@@ -202,13 +199,13 @@
                     <!-- Export EVERY invigilator onto one printable Excel sheet (for Finance) -->
                     <div class="person-search-bar">
                         <label style="font-weight: 700; color: var(--navy);">Export all invigilators Timesheet:</label>
-                        <select id="allExportPeriod" onchange="refreshAllExportMonths()">
+                        <select id="allExportPeriod" class="fancy" refreshAllExportMonths()">
                             <option value="">All Exam Periods</option>
                         </select>
-                        <select id="allExportMonth">
+                        <select id="allExportMonth" class="fancy">
                             <option value="">All Months</option>
                         </select>
-                        <select id="allExportStatus">
+                        <select id="allExportStatus" class="fancy">
                             <option value="Approved">Approved hours only</option>
                             <option value="">All claimed hours (incl. pending)</option>
                         </select>
@@ -227,7 +224,7 @@
                             oninput="onPersonNameChange()"
                         />
                         <datalist id="invigilatorList"></datalist>
-                        <select id="personMonthFilter" onchange="onPersonNameChange()">
+                        <select id="personMonthFilter" class="fancy" onchange="onPersonNameChange()">
                             <option value="">All Months</option>
                         </select>
                         <button
@@ -246,24 +243,22 @@
                         <h3>Add New Exam Week Schedule</h3>
                         <div class="form-grid">
                             <div>
-                                <label for="schedRoleInput">Role</label>
-                                <select id="schedRoleInput">
+                                <label for="schedRoleInput" class="fancy">Role</label>
+                                <select id="schedRoleInput" class="fancy">
                                     <option value="Supporting Invigilator">Supporting Invigilator</option>
                                     <option value="Lead Invigilator">Lead Invigilator</option>
                                 </select>
                             </div>
-                            <div>
-                                <label for="schedPeriodInput">Exam Period</label>
-                                <input
-                                    type="text"
-                                    id="schedPeriodInput"
-                                    list="periodOptionsList"
-                                    placeholder="e.g. Summer Exams 2026"
-                                />
-                                <datalist id="periodOptionsList"></datalist>
+                           <div>
+                            <label for="schedPeriodSelect">Exam Period</label>
+                            <select id="schedPeriodSelect" class="fancy" onchange="handlePeriodSelectChange(this)">
+                            <option value="">Select exam period...</option>
+                            <option value="__NEW__">+ Add New Exam Period...</option>
+                            </select>
+                            <input type="hidden" id="schedPeriodInput" />
                             </div>
                             <div>
-                                <label for="schedWeekInput">Week Commencing (Monday)</label>
+                                <label for="schedWeekInput">Week Commencing</label>
                                 <input type="date" id="schedWeekInput" />
                             </div>
                         </div>
@@ -345,7 +340,7 @@
   </p>
 
   <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-    <input type="text" id="newPersonName" placeholder="Full Name (e.g. Jane Smith)" style="flex:1; min-width:180px;">
+    <input type="text" class="fancy" id="newPersonName" placeholder="Full Name (e.g. Jane Smith)" style="flex:1; min-width:180px;">
     <input type="email" id="newPersonEmail" placeholder="School Email (e.g. j.smith@uptonhigh.co.uk)" style="flex:1; min-width:220px;">
     <button type="button" class="bulk-btn" onclick="addPerson()">Add &amp; Generate Password</button>
   </div>
@@ -418,6 +413,30 @@
             </div>
         </div>
 
+        <!-- NEW EXAM PERIOD MODAL -->
+<div id="newPeriodModal" class="modal-backdrop" onclick="if (event.target === this) closeNewPeriodModal()">
+    <div class="modal-box" style="max-width: 420px;">
+        <h3>Add New Exam Period</h3>
+        <div class="modal-who">Enter a name for the new exam period schedule.</div>
+
+        <div class="auth-field" style="margin-bottom: 14px;">
+            <label for="newPeriodModalInput">Exam Period Name</label>
+            <input
+                type="text"
+                id="newPeriodModalInput"
+                placeholder="e.g. Summer Exams 2026"
+                onkeydown="if (event.key === 'Enter') confirmNewPeriodModal()"
+            />
+        </div>
+
+        <div class="edit-err" id="newPeriodModalErr"></div>
+
+        <div class="modal-actions">
+            <button type="button" class="cancel-btn" onclick="closeNewPeriodModal()">Cancel</button>
+            <button type="button" class="primary-btn" onclick="confirmNewPeriodModal()">Add Exam Period</button>
+        </div>
+    </div>
+</div>
         <!-- Load api.js FIRST (must be in same folder as approve.html on GitHub Pages) -->
         <script src="./api.js"></script>
         <script src="./js/approve.js"></script>

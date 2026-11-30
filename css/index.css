@@ -22,6 +22,11 @@
   box-sizing: border-box;
 }
 
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 body {
   font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
   font-size: 14px;
@@ -39,7 +44,7 @@ body {
 }
 
 /* =========================================================
-   PORTAL NAVIGATION BAR & HAMBURGER MENU
+   PORTAL NAVIGATION BAR & TOP-RIGHT ACCOUNT MENU
    ========================================================= */
 .portal-nav-strip {
   position: relative;
@@ -54,6 +59,13 @@ body {
   padding: 12px 28px;
   margin: -12px -12px 24px -12px;
   box-shadow: 0 2px 10px rgba(13, 45, 108, 0.25);
+}
+
+.portal-nav-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 
 .portal-nav-label {
@@ -114,6 +126,160 @@ body {
   background-color: #ffffff;
   border-radius: 2px;
   transition: all 0.3s var(--ease);
+}
+
+/* Account Pill & Dropdown */
+.acct-wrap {
+  position: relative;
+  margin-left: auto;
+}
+
+.acct-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 12px 5px 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+
+.acct-trigger:hover,
+.acct-wrap.open .acct-trigger {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: var(--lime);
+}
+
+.acct-avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--navy-dark);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.acct-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.acct-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acct-chev {
+  transition: transform 0.25s var(--ease);
+  opacity: 0.85;
+}
+
+.acct-wrap.open .acct-chev {
+  transform: rotate(180deg);
+}
+
+.acct-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: 230px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--lime);
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: var(--shadow-lg);
+  z-index: 1050;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px) scale(0.98);
+  transform-origin: top right;
+  transition: opacity 0.18s ease, transform 0.22s var(--ease), visibility 0s linear 0.22s;
+}
+
+.acct-wrap.open .acct-dropdown {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition-delay: 0s;
+}
+
+.acct-info {
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+
+.acct-info-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.acct-info-email {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 2px;
+}
+
+.acct-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+
+.acct-item:hover {
+  background: var(--lime-soft);
+  color: var(--navy);
+}
+
+.acct-item.danger {
+  color: var(--danger);
+}
+
+.acct-item.danger:hover {
+  background: #FEF2F2;
+  color: var(--danger);
+}
+
+.acct-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 6px 0;
 }
 
 /* =========================================================
@@ -275,6 +441,7 @@ body {
 /* =========================================================
    TIMESHEET FORM CARD
    ========================================================= */
+.card,
 .form-card {
   max-width: 940px;
   margin: 0 auto;
@@ -285,6 +452,7 @@ body {
   overflow: hidden;
 }
 
+.header-banner,
 .card-header {
   background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 100%);
   color: #fff;
@@ -305,6 +473,7 @@ body {
   margin-bottom: 4px;
 }
 
+.header-banner h1,
 .card-header h2 {
   margin: 0;
   font-size: 21px;
@@ -312,6 +481,7 @@ body {
   letter-spacing: -0.2px;
 }
 
+.header-banner p,
 .card-header p {
   margin: 4px 0 0;
   font-size: 13px;
@@ -347,7 +517,6 @@ body {
   border-radius: 12px;
 }
 
-/* the navy highlight that slides between the two buttons */
 .role-tab-slider {
   position: absolute;
   top: 0;
@@ -368,7 +537,7 @@ body {
 
 .role-tab {
   position: relative;
-  z-index: 1;                 /* sits above the slider */
+  z-index: 1;
   padding: 11px 14px;
   border-radius: 8px;
   font-size: 14px;
@@ -386,10 +555,9 @@ body {
 }
 
 .role-tab.active {
-  color: #fff;                /* the slider provides the navy background */
+  color: #fff;
 }
 
-/* fallback: if the slider script hasn't run, keep the old solid look */
 .role-tabs:not(.placed) .role-tab.active {
   background: var(--navy);
   border-bottom: 3px solid var(--lime);
@@ -795,9 +963,10 @@ input[type="checkbox"] {
 }
 
 /* =========================================================
-   "SUBMITTED" ANIMATION OVERLAY
+   "SUBMITTED" & MODAL OVERLAYS
    ========================================================= */
-.submit-overlay {
+.submit-overlay,
+.guide-overlay {
   position: fixed;
   inset: 0;
   z-index: 9999;
@@ -809,7 +978,8 @@ input[type="checkbox"] {
   padding: 16px;
 }
 
-.submit-overlay.show {
+.submit-overlay.show,
+.guide-overlay.show {
   display: flex;
   animation: subFade 0.25s ease-out;
 }
@@ -854,6 +1024,113 @@ input[type="checkbox"] {
 }
 
 .submit-modal button:hover {
+  background: #1E40AF;
+  transform: translateY(-1px);
+}
+
+/* Edit Name Modal */
+.guide-modal {
+  background: #fff;
+  width: 100%;
+  max-width: 440px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  animation: subPop 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.guide-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 100%);
+  color: #fff;
+  padding: 18px 22px 16px;
+  border-bottom: 4px solid var(--lime);
+}
+
+.guide-tag {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.3px;
+  color: var(--lime);
+  margin-bottom: 3px;
+}
+
+.guide-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.guide-close {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #fff;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+.guide-close:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.guide-body {
+  padding: 20px 22px;
+}
+
+.guide-body p {
+  margin: 0 0 12px;
+  color: #475569;
+  font-size: 13.5px;
+}
+
+.guide-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  background: var(--bg-tint);
+  border-top: 1px solid var(--border);
+}
+
+.guide-btn-sec,
+.guide-btn-pri {
+  padding: 9px 18px;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+
+.guide-btn-sec {
+  background: #fff;
+  color: var(--navy);
+  border: 1.5px solid var(--navy);
+}
+
+.guide-btn-sec:hover {
+  background: var(--bg-tint);
+}
+
+.guide-btn-pri {
+  background: var(--navy);
+  color: #fff;
+  border: none;
+  border-bottom: 3px solid var(--lime);
+}
+
+.guide-btn-pri:hover {
   background: #1E40AF;
   transform: translateY(-1px);
 }
@@ -908,10 +1185,35 @@ input[type="checkbox"] {
     padding: 4px;
   }
 
-  /* Mobile Nav & Hamburger Dropdown */
+  /* Mobile Nav & Account Dropdown */
   .portal-nav-strip {
     margin: -4px -4px 14px -4px;
-    padding: 10px 16px;
+    padding: 10px 12px;
+    width: calc(100% + 8px);
+  }
+
+  .portal-nav-strip .school-logo {
+    width: 42px;
+    height: 42px;
+  }
+
+  .portal-nav-left {
+    gap: 10px;
+  }
+
+  .acct-wrap {
+    margin-left: auto;
+  }
+
+  .acct-name {
+    max-width: 95px;
+  }
+
+  .acct-dropdown {
+    right: 0;
+    left: auto;
+    max-width: calc(100vw - 24px);
+    transform-origin: top right;
   }
 
   .hamburger-btn {
@@ -979,10 +1281,12 @@ input[type="checkbox"] {
   }
 
   /* Header & Form */
+  .card,
   .form-card {
     border-radius: 12px;
   }
 
+  .header-banner,
   .card-header {
     flex-direction: column-reverse;
     text-align: center;
@@ -995,6 +1299,7 @@ input[type="checkbox"] {
     height: 54px;
   }
 
+  .header-banner h1,
   .card-header h2 {
     font-size: 18px;
   }
@@ -1236,22 +1541,20 @@ input[type="checkbox"] {
 }
 
 /* =========================================================
-   FANCY DROPDOWNS  (append to the end of your stylesheet)
-   Applies to any <select class="fancy">
+   FANCY DROPDOWNS
    ========================================================= */
 .fdd {
   position: relative;
   width: 100%;
 }
 .fdd.open {
-  z-index: 60;               /* menu floats above the table below */
+  z-index: 60;
 }
 .name-row .fdd {
   flex: 1;
   min-width: 0;
 }
 
-/* the real <select> stays in the page for validation + your code, but is invisible */
 .fdd select.fdd-native {
   position: absolute;
   inset: 0;
@@ -1261,7 +1564,6 @@ input[type="checkbox"] {
   pointer-events: none;
 }
 
-/* ---------- the button ---------- */
 .fdd-btn {
   display: flex;
   align-items: center;
@@ -1320,7 +1622,6 @@ input[type="checkbox"] {
   cursor: not-allowed;
 }
 
-/* ---------- the menu ---------- */
 .fdd-menu {
   position: absolute;
   left: 0;
@@ -1349,7 +1650,6 @@ input[type="checkbox"] {
   transition-delay: 0s;
 }
 
-/* search box (shown automatically for long lists) */
 .fdd-search {
   display: block;
   width: 100%;
@@ -1401,7 +1701,7 @@ input[type="checkbox"] {
 .fdd-opt.active {
   background: var(--lime-soft);
   color: var(--navy);
-  box-shadow: inset 3px 0 0 var(--lime);   /* lime accent bar */
+  box-shadow: inset 3px 0 0 var(--lime);
   padding-left: 15px;
 }
 .fdd-opt.selected {
@@ -1431,7 +1731,6 @@ input[type="checkbox"] {
   color: var(--muted);
 }
 
-/* options cascade in one after another when the menu opens */
 .fdd.open .fdd-opt {
   animation: fddIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
   animation-delay: calc(var(--i, 0) * 18ms);
@@ -1441,11 +1740,13 @@ input[type="checkbox"] {
   to   { opacity: 1; transform: translateY(0); }
 }
 
-/* phones: use the native picker instead (better on touch) */
 @media (max-width: 680px) {
   .fdd-btn,
   .fdd-menu {
     display: none;
+  }
+  .fdd-menu {
+    min-width: 0;
   }
   .fdd select.fdd-native {
     position: static;
@@ -1453,7 +1754,6 @@ input[type="checkbox"] {
     pointer-events: auto;
   }
 }
-
 
 /* =========================================================
    ACCESSIBILITY
@@ -1465,4 +1765,170 @@ input[type="checkbox"] {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* =========================================================
+   INTERACTIVE SPOTLIGHT TOUR
+   ========================================================= */
+.tour-spotlight {
+  position: fixed;
+  z-index: 9998;
+  border-radius: 12px;
+  border: 3px solid var(--lime);
+  box-shadow:
+    0 0 0 9999px rgba(9, 31, 77, 0.68),
+    0 0 0 6px rgba(120, 190, 32, 0.35);
+  pointer-events: none;
+  display: none;
+  transition:
+    top 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+    left 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+    width 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: tourPulse 1.8s ease-in-out infinite;
+}
+.tour-spotlight.active {
+  display: block;
+}
+
+@keyframes tourPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 9999px rgba(9, 31, 77, 0.68),
+      0 0 0 4px rgba(120, 190, 32, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 0 0 9999px rgba(9, 31, 77, 0.68),
+      0 0 0 11px rgba(120, 190, 32, 0.12);
+  }
+}
+
+.tour-tooltip {
+  position: fixed;
+  z-index: 9999;
+  width: min(360px, calc(100vw - 24px));
+  background: #fff;
+  color: var(--text-main);
+  border-radius: 14px;
+  border-top: 4px solid var(--lime);
+  padding: 18px 20px 16px;
+  box-shadow: var(--shadow-lg);
+  display: none;
+  transition:
+    top 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+    left 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.25s ease;
+}
+.tour-tooltip.active {
+  display: block;
+}
+
+.tour-arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  transform: rotate(45deg);
+}
+.tour-tooltip.pos-bottom .tour-arrow {
+  top: -9px;
+  background: var(--lime);
+}
+.tour-tooltip.pos-top .tour-arrow {
+  bottom: -7px;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.tour-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.tour-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--lime-soft);
+  color: var(--navy);
+  border: 1px solid #cfe5ad;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+.tour-close {
+  background: var(--bg-tint);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 12px;
+  cursor: pointer;
+}
+.tour-close:hover {
+  background: #e2e8f0;
+  color: var(--navy);
+}
+.tour-tooltip h4 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: var(--navy);
+}
+.tour-tooltip p {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #475569;
+}
+.tour-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.tour-skip-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tour-skip-chk input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+}
+.tour-btns {
+  display: flex;
+  gap: 6px;
+}
+.tour-btn-sec,
+.tour-btn-pri {
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tour-btn-sec {
+  background: #fff;
+  color: var(--navy);
+  border: 1.5px solid var(--navy);
+}
+.tour-btn-pri {
+  background: var(--navy);
+  color: #fff;
+  border: none;
+  border-bottom: 3px solid var(--lime);
+}
+.tour-btn-pri:hover {
+  background: #1e40af;
 }

@@ -1003,3 +1003,184 @@
       window.enhanceSelect = enhance;                                   // enhance a select added later
       window.syncFancySelects = function () { syncers.forEach(function (s) { s(); }); };
     })();
+
+    /* =========================================================
+   INTERACTIVE SPOTLIGHT TOUR
+   ========================================================= */
+const TOUR_STEPS = [
+  {
+    selector: '.role-tabs',
+    title: '1. Select Your Role',
+    text: 'Choose whether you worked as a Supporting Invigilator or Lead Invigilator before filling in your hours.'
+  },
+  {
+    selector: '.top-grid',
+    title: '2. Pick Exam Period & Week',
+    text: 'Select the active Exam Period and the Monday (Week Commencing) you worked. Click "Load Saved" if you have a cloud draft.'
+  },
+  {
+    selector: '.table-wrap',
+    title: '3. Tick Sessions & Extra Mins',
+    text: 'Tick the AM and/or PM Worked boxes for each day. If agreed with the Exams team, type extra ET/RB minutes into the green boxes.'
+  },
+  {
+    selector: '.total-banner',
+    title: '4. Add More Weeks Anytime',
+    text: 'Your weekly hours calculate automatically here. To claim multiple weeks at once, just switch the Week Commencing dropdown above—your ticks are kept!'
+  },
+  {
+    selector: '.cert-box',
+    title: '5. Sign & Date Your Claim',
+    text: 'Type your full name as your digital signature and confirm today’s date before submitting.'
+  },
+  {
+    selector: '.btn-row',
+    title: '6. Save Progress or Submit',
+    text: 'Click "Save Progress" to store a cloud draft for later, or "Submit Final Time Sheet" to send all claimed weeks for approval.'
+  }
+];
+
+let _tourIdx = 0;
+let _tourActive = false;
+
+function getTourStorageKey() {
+  const name = (document.getElementById('invigilatorName')?.value || '').trim().toLowerCase();
+  return name ? `upton_timesheet_tour_seen_${name}` : 'upton_timesheet_tour_seen';
+}
+
+window.startSpotlightTour = function (force = false) {
+  if (!force && localStorage.getItem(getTourStorageKey()) === '1') return;
+  _tourIdx = 0;
+  _tourActive = true;
+  document.getElementById('tourSpotlight')?.classList.add('active');
+  document.getElementById('tourTooltip')?.classList.add('active');
+  renderSpotlightStep(true);
+};
+
+window.endSpotlightTour = function () {
+  _tourActive = false;
+  const dontShow = document.getElementById('tourDontShowAgain');
+  if (dontShow && dontShow.checked) {
+    localStorage.setItem(getTourStorageKey(), '1');
+  }
+  document.getElementById('tourSpotlight')?.classList.remove('active');
+  document.getElementById('tourTooltip')?.classList.remove('active');
+};
+
+window.stepSpotlightTour = function (delta) {
+  const next = _tourIdx + delta;
+  if (next >= TOUR_STEPS.length) {
+    window.endSpotlightTour();
+    return;
+  }
+  _tourIdx = Math.max(0, next);
+  renderSpotlightStep(true);
+};
+
+function renderSpotlightStep(shouldScroll) {
+  if (!_tourActive) return;
+  const step = TOUR_STEPS[_tourIdx];
+  const target = document.querySelector(step.selector);
+  if (!target) return;
+
+  document.getElementById('tourStepBadge').textContent = `Step ${_tourIdx + 1} of ${TOUR_STEPS.length}`;
+  document.getElementById('tourTitle').textContent = step.title;
+  document.getElementById('tourBody').textContent = step.text;
+
+  const prevBtn = document.getElementById('tourPrevBtn');
+  const nextBtn = document.getElementById('tourNextBtn');
+  if (prevBtn) prevBtn.style.visibility = _tourIdx === 0 ? 'hidden' : 'visible';
+  if (nextBtn) nextBtn.textContent = _tourIdx === TOUR_STEPS.length - 1 ? 'Finish' : 'Next';
+
+  if (shouldScroll) {
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(positionSpotlightElements, 340);
+  } else {
+    positionSpotlightElements();
+  }
+}
+
+function positionSpotlightElements() {
+  if (!_tourActive) return;
+  const step = TOUR_STEPS[_tourIdx];
+  const target = document.querySelector(step.selector);
+  const spot = document.getElementById('tourSpotlight');
+  const tip = document.getElementById('tourTooltip');
+  const arrow = document.getElementById('tourArrow');
+  if (!target || !spot || !tip || !arrow) return;
+
+  const rect = target.getBoundingClientRect();
+  const pad = 6;
+
+  // Highlight ring around target
+  spot.style.top = `${Math.max(4, rect.top - pad)}px`;
+  spot.style.left = `${Math.max(4, rect.left - pad)}px`;
+  spot.style.width = `${Math.min(window.innerWidth - 8, rect.width + pad * 2)}px`;
+  spot.style.height = `${rect.height + pad * 2}px`;
+
+  // Measure tooltip and decide whether to place below or above target
+  const tipW = tip.offsetWidth || 340;
+  const tipH = tip.offsetHeight || 190;
+  const spaceBelow = window.innerHeight - rect.bottom;
+  const placeBelow = spaceBelow >= tipH + 24 || rect.top < tipH + 24;
+
+  tip.classList.toggle('pos-bottom', placeBelow);
+  tip.classList.toggle('pos-top', !placeBelow);
+
+  const topPos = placeBelow
+    ? Math.min(window.innerHeight - tipH - 12, rect.bottom + 16)
+    : Math.max(12, rect.top - tipH - 16);
+
+  const targetCenterX = rect.left + rect.width / 2;
+  const leftPos = Math.max(12, Math.min(window.innerWidth - tipW - 12, targetCenterX - tipW / 2));
+
+  tip.style.top = `${topPos}px`;
+  tip.style.left = `${leftPos}px`;
+
+  // Point arrow directly at the horizontal center of the highlighted box
+  const arrowLeft = Math.max(20, Math.min(tipW - 34, targetCenterX - leftPos - 7));
+  arrow.style.left = `${arrowLeft}px`;
+}
+
+window.addEventListener('resize', positionSpotlightElements);
+window.addEventListener('scroll', positionSpotlightElements, { passive: true });
+document.addEventListener('keydown', (e) => {
+  if (!_tourActive) return;
+  if (e.key === 'Escape') window.endSpotlightTour();
+  if (e.key === 'ArrowRight') window.stepSpotlightTour(1);
+  if (e.key === 'ArrowLeft') window.stepSpotlightTour(-1);
+});
+
+// Start automatically on first login after user name & table load
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => window.startSpotlightTour(false), 900);
+});
+
+/* =========================================================
+   MOBILE HAMBURGER NAVIGATION TOGGLE
+   ========================================================= */
+window.toggleMobileNav = function (e) {
+  if (e) e.stopPropagation();
+  const btn = document.getElementById('hamburgerBtn');
+  const links = document.getElementById('portalNavLinks');
+  if (!btn || !links) return;
+
+  // Close the account dropdown if it is currently open
+  document.getElementById('acctMenuWrap')?.classList.remove('open');
+
+  const isOpen = links.classList.toggle('open');
+  btn.classList.toggle('open', isOpen);
+  btn.setAttribute('aria-expanded', isOpen);
+};
+
+window.closeMobileNav = function () {
+  document.getElementById('portalNavLinks')?.classList.remove('open');
+  document.getElementById('hamburgerBtn')?.classList.remove('open');
+  document.getElementById('hamburgerBtn')?.setAttribute('aria-expanded', 'false');
+};
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.portal-nav-left')) {
+    window.closeMobileNav();
+  }
+});

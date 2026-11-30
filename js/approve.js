@@ -1,3 +1,5 @@
+
+// Gets Google API to connect to the website
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwOrMEX19gFv0YkVnKnimA9lV3B4iFuy9hIFgaS7eCvxyLTD4LAFzzGmktGe7qsbqo-DA/exec';
 
 async function callGas(fn, args = []) {
@@ -21,18 +23,21 @@ let activeManagerName = 'Head of Exams';
 let allClaimsCache = [];
 let editingRowNumber = null;
 let refreshTimer;
+let _lastSelectedExamPeriod = '';
 
+// Function for the mobile navigation
 function hamburgerMenu() {
-    const hamburgerBtn = document.getElementById('hamburgerBtn');
-    const navLinks = document.getElementById('navLinks');
+  const hamburgerBtn = document.getElementById('hamburgerBtn');
+  const navLinks = document.getElementById('navLinks');
 
-    if (!hamburgerBtn || !navLinks) return;
+  if (!hamburgerBtn || !navLinks) return;
 
-    const isOpen = navLinks.classList.toggle('open');
-    hamburgerBtn.classList.toggle('open');
-    hamburgerBtn.setAttribute('aria-expanded', isOpen);
+  const isOpen = navLinks.classList.toggle('open');
+  hamburgerBtn.classList.toggle('open');
+  hamburgerBtn.setAttribute('aria-expanded', isOpen);
 }
 
+// If user details is incorrect, throw up a red error message
 function setLoginStatus(msg, isError) {
   const el = document.getElementById('loginErr');
   if (!el) return;
@@ -184,7 +189,7 @@ window.switchView = function(view) {
 };
 
 window.refreshPortalData = async function() {
-  const btn =document.getElementById('refreshBtn');
+  const btn = document.getElementById('refreshBtn');
   const originalText = btn?.dataset.originalText || btn?.textContent;
   if (btn) {
     btn.dataset.originalText = originalText;
@@ -196,6 +201,7 @@ window.refreshPortalData = async function() {
     allClaimsCache = await callGas('getAllClaims', [activeAuthToken]);
     populateDatalists();
     renderTable();
+    loadSchedulesList();
     if (document.getElementById('personSearchInput')?.value.trim()) {
       onPersonNameChange();
     }
@@ -214,7 +220,7 @@ window.refreshPortalData = async function() {
       clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
         btn.textContent = originalText;
-      }, 2000); // Resets after 2 seconds
+      }, 2000);
     }
   }
 };
@@ -278,14 +284,13 @@ window.renderTable = function() {
     return;
   }
 
-tbody.innerHTML = filtered.map(function(c) {
+  tbody.innerHTML = filtered.map(function(c) {
     const isApproved = String(c.status || '').toLowerCase().startsWith('approved');
     const sessions = [];
     if (c.amWorked === 'Yes') sessions.push(`AM ${c.amStart}–${c.amFinish}${c.amExtra ? ' (+' + c.amExtra + 'm)' : ''}`);
     if (c.pmWorked === 'Yes') sessions.push(`PM ${c.pmStart}–${c.pmFinish}${c.pmExtra ? ' (+' + c.pmExtra + 'm)' : ''}`);
     const rowMins = parseHoursToMins(c.dailyTotal);
 
-    // Strip everything from the '@' symbol onwards (e.g., "j.smith@school.ac.uk" -> "j.smith")
     const rawName = String(c.invigilatorName || '');
     const displayName = rawName.includes('@') ? rawName.split('@')[0] : rawName;
 
@@ -299,12 +304,14 @@ tbody.innerHTML = filtered.map(function(c) {
         <td style="white-space:nowrap;">
           ${!isApproved ? `<button type="button" class="approve-btn" onclick="approveSingleRow(${c.rowNumber})">Approve</button>` : ''}
           <button type="button" class="edit-btn" onclick="openEditModal(${c.rowNumber})">Edit</button>
+          <button type="button" class="draft-btn" onclick="returnToDraft(${c.rowNumber})" title="Send back to the invigilator as a draft so they can change the times">Return to Draft</button>
           <button type="button" class="delete-btn" onclick="deleteSingleRow(${c.rowNumber})">Delete</button>
         </td>
       </tr>
     `;
   }).join('');
-}
+};
+
 window.approveSingleRow = async function(rowNumber) {
   try {
     allClaimsCache = await callGas('approveMultipleRows', [activeAuthToken, [rowNumber], activeManagerName]);
@@ -346,7 +353,49 @@ window.deleteSingleRow = async function(rowNumber) {
   }
 };
 
-// Restored Filtered CSV Export with HH:MM, Decimal Hours, and Totals Row
+// ---------- Return a claim to the invigilator's draft ----------
+
+function showToast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.className = 'toast';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(function() { t.classList.remove('show'); }, 5000);
+}
+
+window.returnToDraft = async function(rowNumber) {
+  const claim = allClaimsCache.find(c => c.rowNumber === rowNumber);
+  if (!claim) return;
+
+  const isApproved = String(claim.status || '').toLowerCase().startsWith('approved');
+  const msg =
+    `Return ${claim.invigilatorName}'s claim for ${claim.day} (W/C ${claim.weekCommencing}) to draft?\n\n` +
+    `• It is removed from this list${isApproved ? ' and from their individual Google Sheet tab' : ''}.\n` +
+    `• It appears as a saved draft next time they sign in, so they can change the times and submit it again.\n` +
+    `• It will need approving again once they resubmit.\n\n` +
+    `Only this one day is returned.`;
+  if (!confirm(msg)) return;
+
+  try {
+    allClaimsCache = await callGas('returnClaimToDraft', [activeAuthToken, rowNumber, claim, activeManagerName]);
+    populateDatalists();
+    renderTable();
+    if (document.getElementById('personSearchInput')?.value.trim()) {
+      onPersonNameChange();
+    }
+    showToast(`${claim.invigilatorName}'s ${claim.day} claim is now a draft. Ask them to sign in, change the times and resubmit.`);
+  } catch (err) {
+    handleSessionError(err);
+  }
+};
+
+// Filtered CSV Export
 window.exportFilteredCSV = function() {
   const rows = getFilteredClaims();
   if (!rows.length) {
@@ -456,17 +505,15 @@ window.saveEdit = async function() {
   }
 };
 
-// Individual Time Sheet Tab (Restored Table with Decimal Column & Summary Footer)
+// Individual Time Sheet Tab
 function populateDatalists() {
   const names = [...new Set(allClaimsCache.map(c => c.invigilatorName).filter(Boolean))].sort();
-  const periods = [...new Set(allClaimsCache.map(c => c.examPeriod).filter(Boolean))].sort();
+  const periods = [...new Set(allClaimsCache.map(c => basePeriodName(c.examPeriod)).filter(Boolean))].sort();
 
   const invigList = document.getElementById('invigilatorList');
   if (invigList) invigList.innerHTML = names.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
 
-  const periodList = document.getElementById('periodOptionsList');
-  if (periodList) periodList.innerHTML = periods.map(p => `<option value="${escapeHtml(p)}"></option>`).join('');
-
+  populateSchedulePeriodDropdown(periods);
   populateAllExportFilters();
 }
 
@@ -474,8 +521,6 @@ function populateDatalists() {
 
 const DAY_INDEX = { MONDAY: 0, TUESDAY: 1, WEDNESDAY: 2, THURSDAY: 3, FRIDAY: 4, SATURDAY: 5, SUNDAY: 6 };
 
-// The real date of a claim row = Week Commencing + the weekday.
-// Accepts 14/04/2027, 14/4/27, 14-04-2027 ...
 function claimDayDate(c) {
   const m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2}|\d{4})$/.exec(String(c.weekCommencing || '').trim());
   if (!m) return null;
@@ -495,7 +540,6 @@ function monthLabel(key) {
   return new Date(Number(p[0]), Number(p[1]) - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 }
 
-// Fills the month drop-down with only the months this person has claims in. Keeps the current choice if still valid.
 function setPersonMonthOptions(claims) {
   const sel = document.getElementById('personMonthFilter');
   if (!sel) return;
@@ -507,7 +551,6 @@ function setPersonMonthOptions(claims) {
   sel.value = keys.includes(previous) ? previous : '';
 }
 
-// Name + month selection, used by the on-screen table AND the export.
 function getPersonSelection() {
   const name = document.getElementById('personSearchInput').value.trim();
   const month = document.getElementById('personMonthFilter').value;
@@ -530,7 +573,6 @@ window.onPersonNameChange = function() {
     return;
   }
 
-  // Build the month list from ALL of this person's claims first, then apply the chosen month.
   const everyClaim = allClaimsCache.filter(c => String(c.invigilatorName || '').toLowerCase() === name.toLowerCase());
   setPersonMonthOptions(everyClaim);
 
@@ -618,7 +660,6 @@ window.exportIndividualTimesheet = async function() {
     return;
   }
 
-  // Group claims by Week Commencing (preserving chronological order)
   const weeksMap = new Map();
   personClaims.forEach(c => {
     const wk = String(c.weekCommencing || 'TBC').trim();
@@ -626,27 +667,24 @@ window.exportIndividualTimesheet = async function() {
     weeksMap.get(wk).push(c);
   });
 
-  // Initialise ExcelJS Workbook & Worksheet
   const workbook = new ExcelJS.Workbook();
   const ws = workbook.addWorksheet('Timesheet', {
     views: [{ showGridLines: true }]
   });
 
-  // Column widths matching your screenshot layout (Cols A to J)
   ws.columns = [
-    { width: 22 }, // A: EXAM SESSIONS / Day
-    { width: 16 }, // B: AM START INC SET UP
-    { width: 22 }, // C: AM FINISH INC PACK UP/SET UP
-    { width: 18 }, // D: SESSIONS WORKED (AM)
-    { width: 16 }, // E: PM START INC SET UP
-    { width: 22 }, // F: PM FINISH INC PACK UP/SET UP
-    { width: 18 }, // G: SESSIONS WORKED (PM)
-    { width: 22 }, // H: ADDITIONAL HOURS AM
-    { width: 10 }, // I: Sage Green Spacer Column
-    { width: 22 }  // J: ADDITIONAL HOURS PM
+    { width: 22 },
+    { width: 16 },
+    { width: 22 },
+    { width: 18 },
+    { width: 16 },
+    { width: 22 },
+    { width: 18 },
+    { width: 22 },
+    { width: 10 },
+    { width: 22 }
   ];
 
-  // Styling matching your screenshot
   const sageGreenFill = {
     type: 'pattern',
     pattern: 'solid',
@@ -662,7 +700,6 @@ window.exportIndividualTimesheet = async function() {
   const bodyFont = { name: 'Arial', size: 10, bold: false };
   const boldFont = { name: 'Arial', size: 10, bold: true };
 
-  // Invigilator & Period Banner at top
   ws.mergeCells('A1:J1');
   const titleCell = ws.getCell('A1');
   const periodSuffix = month ? ` — ${monthLabel(month).toUpperCase()}` : '';
@@ -675,9 +712,7 @@ window.exportIndividualTimesheet = async function() {
   let grandTotalMins = 0;
   const DAYS_ORDER = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
 
-  // Build one table block per Week Commencing
   weeksMap.forEach((weekClaims, weekLabel) => {
-    // 1. Header Row
     const hdrRow = ws.getRow(currentRow);
     hdrRow.height = 30;
     ws.mergeCells(`H${currentRow}:J${currentRow}`);
@@ -706,7 +741,6 @@ window.exportIndividualTimesheet = async function() {
     }
     currentRow++;
 
-    // 2. Sub-header Row ("WEEK COM ...")
     const subRow = ws.getRow(currentRow);
     subRow.height = 20;
 
@@ -736,7 +770,6 @@ window.exportIndividualTimesheet = async function() {
 
     currentRow++;
 
-    // 3. Monday – Friday Rows
     DAYS_ORDER.forEach(dayName => {
       const match = weekClaims.find(c => String(c.day || '').trim().toUpperCase() === dayName);
       const r = ws.getRow(currentRow);
@@ -759,7 +792,7 @@ window.exportIndividualTimesheet = async function() {
       r.getCell(6).value = pmWorked ? (match.pmFinish || '') : '';
       r.getCell(7).value = pmWorked ? '☑' : '☐';
       r.getCell(8).value = amExtraMins > 0 ? formatMins(amExtraMins) : '';
-      r.getCell(9).value = ''; // Sage green vertical spacer
+      r.getCell(9).value = '';
       r.getCell(10).value = pmExtraMins > 0 ? formatMins(pmExtraMins) : '';
 
       for (let col = 1; col <= 10; col++) {
@@ -778,7 +811,6 @@ window.exportIndividualTimesheet = async function() {
       currentRow++;
     });
 
-    // 4. Full-width Sage Green Divider Row between weeks
     const sepRow = ws.getRow(currentRow);
     sepRow.height = 14;
     for (let col = 1; col <= 10; col++) {
@@ -789,11 +821,9 @@ window.exportIndividualTimesheet = async function() {
     currentRow++;
   });
 
-  // 5. Footer Totals (HH:MM:SS + Decimal Hours for Finance)
   const formattedHHMMSS = `${formatMins(grandTotalMins)}:00`;
   const decimalHours = Number(minsToDecimal(grandTotalMins));
 
-  // Row 1: TOTAL HOURS CLAIMED (HH:MM:SS) + Certification statement
   const totalRow = ws.getRow(currentRow);
   totalRow.height = 20;
 
@@ -815,7 +845,6 @@ window.exportIndividualTimesheet = async function() {
   totalRow.getCell(10).border = thinBorder;
   currentRow++;
 
-  // Row 2: TOTAL HOURS (DECIMAL) for Finance
   const decimalRow = ws.getRow(currentRow);
   decimalRow.height = 20;
 
@@ -827,13 +856,12 @@ window.exportIndividualTimesheet = async function() {
   ws.mergeCells(`I${currentRow}:J${currentRow}`);
   const decCell = decimalRow.getCell(9);
   decCell.value = decimalHours;
-  decCell.numFmt = '0.00'; // Formats cleanly to 2 decimal places (e.g. 14.75) for Finance
+  decCell.numFmt = '0.00';
   decCell.font = boldFont;
   decCell.alignment = { horizontal: 'center', vertical: 'middle' };
   decimalRow.getCell(9).border = thinBorder;
   decimalRow.getCell(10).border = thinBorder;
 
-  // 6. Download .xlsx file
   const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -845,7 +873,7 @@ window.exportIndividualTimesheet = async function() {
   URL.revokeObjectURL(a.href);
 };
 
-// ---------- Export ALL invigilators to ONE Excel sheet (for Finance to print) ----------
+// ---------- Export ALL invigilators to ONE Excel sheet ----------
 
 const XL_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
 const XL_SAGE = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFA9C49A' } };
@@ -860,18 +888,15 @@ const XL_BORDER = {
 const XL_BODY_FONT = { name: 'Arial', size: 10, bold: false };
 const XL_BOLD_FONT = { name: 'Arial', size: 10, bold: true };
 
-// "[Lead] PPE" and "[Supporting] PPE" are both the exam period "PPE".
 function basePeriodName(p) {
   return String(p || '').replace(/^\[(Lead|Supporting)\]\s*/i, '').trim();
 }
 
-// Week-commencing text -> a sortable number (so 16/11/26 and 16/11/2026 sort and group together).
 function weekSortValue(label) {
   const d = claimDayDate({ weekCommencing: label, day: 'MONDAY' });
   return d ? d.getTime() : 0;
 }
 
-// Fills the Exam Period drop-down, then the Month drop-down for that period.
 function populateAllExportFilters() {
   const periodSel = document.getElementById('allExportPeriod');
   if (!periodSel) return;
@@ -883,7 +908,6 @@ function populateAllExportFilters() {
   refreshAllExportMonths();
 }
 
-// Months offered = only months that have claims in the chosen exam period.
 function refreshAllExportMonths() {
   const periodSel = document.getElementById('allExportPeriod');
   const monthSel = document.getElementById('allExportMonth');
@@ -897,7 +921,6 @@ function refreshAllExportMonths() {
   monthSel.value = keys.includes(previous) ? previous : '';
 }
 
-// One Mon-Fri row. Used for real claims and for empty days.
 function xlWriteDayRow(ws, rowIdx, label, claim) {
   const r = ws.getRow(rowIdx);
   r.height = 19;
@@ -928,7 +951,6 @@ function xlWriteDayRow(ws, rowIdx, label, claim) {
   }
 }
 
-// One week table (header, WEEK COM row, Mon-Fri, green divider). Returns the next free row and the week's minutes.
 function xlWriteWeekBlock(ws, startRow, weekLabel, weekClaims) {
   let row = startRow;
   let mins = 0;
@@ -977,7 +999,6 @@ function xlWriteWeekBlock(ws, startRow, weekLabel, weekClaims) {
   subRow.getCell(10).alignment = { vertical: 'middle', horizontal: 'left' };
   row++;
 
-  // Mon-Fri. If someone has two claims for the same day, both are shown so no hours are hidden.
   XL_DAYS.forEach(dayName => {
     const matches = weekClaims.filter(c => String(c.day || '').trim().toUpperCase() === dayName);
     if (!matches.length) {
@@ -990,7 +1011,6 @@ function xlWriteWeekBlock(ws, startRow, weekLabel, weekClaims) {
     });
   });
 
-  // Anything not Mon-Fri (e.g. a Saturday session) is still listed.
   weekClaims
     .filter(c => !XL_DAYS.includes(String(c.day || '').trim().toUpperCase()))
     .forEach(c => {
@@ -1029,7 +1049,6 @@ window.exportAllTimesheets = async function() {
     return;
   }
 
-  // invigilator -> exam period -> week
   const people = new Map();
   claims.forEach(c => {
     const name = String(c.invigilatorName || 'Unknown').trim();
@@ -1059,7 +1078,6 @@ window.exportAllTimesheets = async function() {
     { width: 22 }, { width: 18 }, { width: 22 }, { width: 10 }, { width: 22 }
   ];
 
-  // Print setup: A4 landscape, one page wide, page numbers in the footer.
   ws.pageSetup = {
     paperSize: 9,
     orientation: 'landscape',
@@ -1070,7 +1088,6 @@ window.exportAllTimesheets = async function() {
   };
   ws.headerFooter.oddFooter = '&LUpton-by-Chester High School - Invigilator Time Sheets&CPage &P of &N&R&D';
 
-  // ---- Page 1: title, filters and a summary of every invigilator's hours ----
   ws.mergeCells('A1:J1');
   const title = ws.getCell('A1');
   title.value = 'UPTON-BY-CHESTER HIGH SCHOOL — ALL INVIGILATOR TIME SHEETS';
@@ -1136,7 +1153,6 @@ window.exportAllTimesheets = async function() {
   ws.getRow(row).addPageBreak();
   row += 2;
 
-  // ---- Then each invigilator's time sheet, starting on a new printed page ----
   sortedPeople.forEach((p, idx) => {
     ws.mergeCells(`A${row}:J${row}`);
     const banner = ws.getCell(`A${row}`);
@@ -1167,7 +1183,6 @@ window.exportAllTimesheets = async function() {
       });
     });
 
-    // Invigilator totals, in the same layout as the individual time sheet
     const totalRow = ws.getRow(row);
     totalRow.height = 20;
     totalRow.getCell(1).value = 'I certify that I have worked the hours claimed above:';
@@ -1242,7 +1257,7 @@ window.submitNewSchedule = async function() {
 
   if (!period || !rawDate) {
     statusEl.style.color = '#b91c1c';
-    statusEl.textContent = 'Please enter both an Exam Period and a Week Commencing date.';
+    statusEl.textContent = 'Please select or add an Exam Period and choose a Week Commencing date.';
     return;
   }
 
@@ -1274,10 +1289,17 @@ async function loadSchedulesList() {
   try {
     const sched = await callGas('getExamSchedule', []);
     const customWeeks = {};
-    sched.filter(s => s.source === 'portal').forEach(s => {
-      const k = `${s.role}|${s.period}|${s.week}`;
-      customWeeks[k] = s;
+    const allPeriods = allClaimsCache.map(c => basePeriodName(c.examPeriod));
+
+    sched.forEach(s => {
+      if (s.period) allPeriods.push(basePeriodName(s.period));
+      if (s.source === 'portal') {
+        const k = `${s.role}|${s.period}|${s.week}`;
+        customWeeks[k] = s;
+      }
     });
+
+    populateSchedulePeriodDropdown(allPeriods);
 
     const keys = Object.keys(customWeeks);
     if (!keys.length) {
@@ -1312,7 +1334,7 @@ window.deleteCustomWeek = async function(role, period, week) {
   }
 };
 
-// Manage Invigilators Tab (School Email + Auto-Generated 2-Colour + 3-Digit Password)
+// Manage Invigilators Tab
 async function loadPeopleList() {
   const container = document.getElementById('peopleList');
   if (!container) return;
@@ -1453,3 +1475,265 @@ window.addEventListener('DOMContentLoaded', async function() {
     setLoginStatus('', false);
   }
 });
+
+/* =========================================================
+   FANCY DROPDOWNS INITIALIZER
+   ========================================================= */
+(function () {
+  const CHEVRON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>`;
+  const CHECK_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+
+  function enhanceSelect(sel) {
+    if (sel.dataset.fddReady) {
+      sel._fddRebuild && sel._fddRebuild();
+      return;
+    }
+    sel.dataset.fddReady = '1';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'fdd';
+    if (sel.disabled) wrap.classList.add('disabled');
+    sel.parentNode.insertBefore(wrap, sel);
+    sel.classList.add('fdd-native');
+    wrap.appendChild(sel);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fdd-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.innerHTML = `<span class="fdd-label"></span><span class="fdd-chev">${CHEVRON_SVG}</span>`;
+
+    const menu = document.createElement('div');
+    menu.className = 'fdd-menu';
+    menu.innerHTML = `
+      <input type="text" class="fdd-search" placeholder="Search..." aria-label="Filter options" hidden>
+      <ul class="fdd-list" role="listbox"></ul>
+      <div class="fdd-empty" hidden>No matching options</div>
+    `;
+
+    wrap.append(btn, menu);
+
+    const label = btn.querySelector('.fdd-label');
+    const search = menu.querySelector('.fdd-search');
+    const list = menu.querySelector('.fdd-list');
+    const empty = menu.querySelector('.fdd-empty');
+
+    function rebuild() {
+      list.innerHTML = '';
+      const opts = Array.from(sel.options);
+      search.hidden = opts.length <= 7;
+
+      opts.forEach((opt, i) => {
+        const li = document.createElement('li');
+        li.setAttribute('role', 'option');
+
+        const optBtn = document.createElement('button');
+        optBtn.type = 'button';
+        optBtn.className = 'fdd-opt' + (opt.selected ? ' selected' : '');
+        optBtn.style.setProperty('--i', Math.min(i, 12));
+        optBtn.disabled = opt.disabled;
+        optBtn.innerHTML = `<span>${opt.textContent}</span><span class="fdd-check">${CHECK_SVG}</span>`;
+
+        optBtn.addEventListener('click', () => {
+          sel.value = opt.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          close();
+          btn.focus();
+          if (sel.id === 'schedPeriodSelect' && sel.value === '__NEW__') {
+            window.openNewPeriodModal();
+          }
+        });
+
+        li.appendChild(optBtn);
+        list.appendChild(li);
+      });
+
+      sync();
+    }
+
+    function sync() {
+      const current = sel.options[sel.selectedIndex];
+      label.textContent = current ? current.textContent : '';
+      label.classList.toggle('placeholder', !current || current.value === '');
+      wrap.classList.toggle('disabled', sel.disabled);
+
+      list.querySelectorAll('.fdd-opt').forEach((el, idx) => {
+        el.classList.toggle('selected', idx === sel.selectedIndex);
+      });
+    }
+
+    function open() {
+      if (sel.disabled) return;
+      document.querySelectorAll('.fdd.open').forEach((other) => {
+        if (other !== wrap) other._fddClose && other._fddClose();
+      });
+      wrap.classList.add('open');
+      btn.setAttribute('aria-expanded', 'true');
+      if (!search.hidden) {
+        search.value = '';
+        filter('');
+        requestAnimationFrame(() => search.focus());
+      }
+      const selectedEl = list.querySelector('.fdd-opt.selected');
+      if (selectedEl) selectedEl.scrollIntoView({ block: 'nearest' });
+    }
+
+    function close() {
+      wrap.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function filter(term) {
+      const q = term.toLowerCase().trim();
+      let visible = 0;
+      list.querySelectorAll('li').forEach((li) => {
+        const match = li.textContent.toLowerCase().includes(q);
+        li.hidden = !match;
+        if (match) visible++;
+      });
+      empty.hidden = visible > 0;
+    }
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      wrap.classList.contains('open') ? close() : open();
+    });
+
+    search.addEventListener('input', () => filter(search.value));
+    search.addEventListener('click', (e) => e.stopPropagation());
+
+    wrap.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && wrap.classList.contains('open')) {
+        close();
+        btn.focus();
+      }
+    });
+
+    sel.addEventListener('change', sync);
+    wrap._fddClose = close;
+    sel._fddRebuild = rebuild;
+
+    new MutationObserver(rebuild).observe(sel, { childList: true, subtree: true, attributes: true });
+    rebuild();
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.fdd')) {
+      document.querySelectorAll('.fdd.open').forEach((d) => d._fddClose && d._fddClose());
+    }
+  });
+
+  function initAll() {
+    document.querySelectorAll('select.fancy').forEach(enhanceSelect);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAll);
+  } else {
+    initAll();
+  }
+})();
+
+/* =========================================================
+   NEW EXAM PERIOD POP-UP MODAL
+   ========================================================= */
+window.handlePeriodSelectChange = function(sel) {
+  const hiddenInput = document.getElementById('schedPeriodInput');
+
+  if (sel.value === '__NEW__') {
+    window.openNewPeriodModal();
+    return;
+  }
+
+  _lastSelectedExamPeriod = sel.value;
+  if (hiddenInput) hiddenInput.value = sel.value;
+};
+
+window.openNewPeriodModal = function() {
+  const modal = document.getElementById('newPeriodModal');
+  const input = document.getElementById('newPeriodModalInput');
+  const err = document.getElementById('newPeriodModalErr');
+
+  if (err) err.textContent = '';
+  if (input) input.value = '';
+  if (modal) modal.style.display = 'flex';
+
+  requestAnimationFrame(() => input && input.focus());
+};
+
+window.closeNewPeriodModal = function() {
+  const modal = document.getElementById('newPeriodModal');
+  const sel = document.getElementById('schedPeriodSelect');
+
+  if (modal) modal.style.display = 'none';
+
+  if (sel && sel.value === '__NEW__') {
+    sel.value = _lastSelectedExamPeriod || '';
+    if (sel._fddRebuild) sel._fddRebuild();
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+};
+
+window.confirmNewPeriodModal = function() {
+  const input = document.getElementById('newPeriodModalInput');
+  const err = document.getElementById('newPeriodModalErr');
+  const sel = document.getElementById('schedPeriodSelect');
+  const hiddenInput = document.getElementById('schedPeriodInput');
+  const modal = document.getElementById('newPeriodModal');
+
+  const name = (input ? input.value : '').trim();
+  if (!name) {
+    if (err) err.textContent = 'Please enter an exam period name.';
+    input && input.focus();
+    return;
+  }
+
+  if (sel) {
+    let existing = Array.from(sel.options).find(
+      (o) => o.value !== '__NEW__' && o.value.toLowerCase() === name.toLowerCase()
+    );
+
+    if (!existing) {
+      existing = document.createElement('option');
+      existing.value = name;
+      existing.textContent = name;
+      const addNewOpt = Array.from(sel.options).find((o) => o.value === '__NEW__');
+      sel.insertBefore(existing, addNewOpt || null);
+    }
+
+    _lastSelectedExamPeriod = existing.value;
+    sel.value = existing.value;
+    if (hiddenInput) hiddenInput.value = existing.value;
+    if (sel._fddRebuild) sel._fddRebuild();
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  if (modal) modal.style.display = 'none';
+};
+
+window.populateSchedulePeriodDropdown = function(periods) {
+  const sel = document.getElementById('schedPeriodSelect');
+  if (!sel) return;
+
+  const currentVal = sel.value && sel.value !== '__NEW__' ? sel.value : _lastSelectedExamPeriod;
+  const unique = [...new Set((periods || []).filter(Boolean))];
+
+  sel.innerHTML = `<option value="">Select exam period...</option>`;
+  unique.forEach((p) => {
+    const opt = document.createElement('option');
+    opt.value = p;
+    opt.textContent = p;
+    sel.appendChild(opt);
+  });
+
+  const addOpt = document.createElement('option');
+  addOpt.value = '__NEW__';
+  addOpt.textContent = '+ Add New Exam Period...';
+  sel.appendChild(addOpt);
+
+  if (currentVal && Array.from(sel.options).some((o) => o.value === currentVal)) {
+    sel.value = currentVal;
+  }
+  if (sel._fddRebuild) sel._fddRebuild();
+};
