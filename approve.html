@@ -4,8 +4,12 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <link rel="stylesheet" href="./css/approve.css" />
+        <link rel="stylesheet" href="./css/website-layer.css">
         <script src="https://accounts.google.com/gsi/client" async defer></script>
         <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         <title>Invigilator Claim Authorisation</title>
     </head>
     <body>
@@ -32,9 +36,7 @@
         <!-- LOCK SCREEN CARD -->
         <div id="lockScreen" class="auth-card">
             <div class="auth-card-header">
-                <div class="school-tag">Upton-by-Chester High School</div>
                 <h2>Head of Exams Sign-In</h2>
-                <p>Sign in with your authorised Google account or Exams passcode.</p>
             </div>
 
             <div class="auth-card-body">
@@ -91,15 +93,6 @@
             </div>
         </div>
 
-        <!-- MAIN PORTAL CARD -->
-        <div id="mainPortalCard" class="card" style="display: none;">
-            <div class="card-header">
-                <div>
-                    <div class="school-tag">Upton-by-Chester High School</div>
-                    <h2>Invigilator Claim Authorisation</h2>
-                    <p>Authorise pending claims, inspect time sheets, or add new exam schedules.</p>
-                </div>
-            </div>
 
             <!-- WELCOME SPLASH -->
             <div id="welcomeSplash" class="welcome-splash">
@@ -341,7 +334,7 @@
 
   <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
     <input type="text" class="fancy" id="newPersonName" placeholder="Full Name (e.g. Jane Smith)" style="flex:1; min-width:180px;">
-    <input type="email" id="newPersonEmail" placeholder="School Email (e.g. j.smith@uptonhigh.co.uk)" style="flex:1; min-width:220px;">
+    <input type="email"class="newPersonEmail" id="newPersonEmail" placeholder="School Email (e.g. j.smith@uptonhigh.co.uk)">
     <button type="button" class="bulk-btn" onclick="addPerson()">Add &amp; Generate Password</button>
   </div>
 

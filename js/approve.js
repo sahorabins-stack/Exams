@@ -1367,7 +1367,7 @@ async function loadPeopleList() {
                   <td>${escapeHtml(email)}</td>
                   <td>
                     ${password
-                      ? `<span style="background:#f1f5f9; border:1px solid #cbd5e1; padding:3px 9px; border-radius:6px; font-family:monospace; font-weight:700; color:#0d2d6c;">${escapeHtml(password)}</span>`
+                      ? `<span style="background:#f1f5f9; font-family: Inter; border:1px solid #cbd5e1; padding:3px 9px; border-radius:6px; font-weight:700; color:#0d2d6c;">${escapeHtml(password)}</span>`
                       : `<span style="color:#b45309; font-weight:700;">No password yet</span>`}
                   </td>
                   <td style="white-space:nowrap;">

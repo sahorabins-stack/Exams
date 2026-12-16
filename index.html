@@ -4,6 +4,9 @@
   <base target="_top">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <title>Invigilator Time Sheet</title>
   <link rel="stylesheet" href="./css/index.css">
 </head>
@@ -227,7 +230,7 @@
         <button type="button" class="guide-close" onclick="closeSignOutModal()" aria-label="Close">✕</button>
       </div>
       <div class="guide-body" style="min-height: auto;">
-        <p style="margin: 0;">Are you sure you want to sign out of your Invigilator Time Sheet? <br><br> <b> Make sure you have saved any progress first </b>.</p>
+        <p style="margin: 0;">Are you sure you want to sign out of your Invigilator Time Sheet? <br><br> <b> Please make sure you have saved any progress first </b>.</p>
       </div>
       <div class="guide-footer" style="justify-content: flex-end;">
         <button type="button" class="guide-btn-sec" onclick="closeSignOutModal()">Cancel</button>
@@ -235,10 +238,22 @@
       </div>
     </div>
   </div>
+
+  <!-- SITE FOOTER -->
+  <footer class="site-footer">
+    <div>
+      <strong>Upton-by-Chester High School</strong>
+      <span>Exams Office &amp; Invigilator Portal</span>
+    </div>
+    <nav>
+      <a>Any issues, please contact ICT Helpdesk at: Helpdesk@uptonhigh.co.uk</a>
+    </nav>
+  </footer>
   <!-- Replaces google.script.run with fetch calls to the Apps Script web app -->
   <script src="./api.js"></script>
   <script src="./js/index.js"></script>
   <script src="./js/account.js"></script>
  
+  
 </body>
 </html>

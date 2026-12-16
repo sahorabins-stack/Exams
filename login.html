@@ -4,39 +4,43 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Invigilator Portal Sign-In</title>
-  <link rel="stylesheet" href="./css/index.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/approve.css" />
+  <link rel="stylesheet" href="./css/website-layer.css" />
   <!-- Google Identity Services library -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
-<!-- PORTAL NAVIGATION BAR -->
-<div class="portal-nav-strip">
-    <img
-        src="./img/UBC Logo.png"
-        alt="School Crest"
-        class="school-logo"
-        onerror="this.style.display='none'"
-    />
-    <button type="button" class="hamburger-btn" id="hamburgerBtn" onclick="hamburgerMenu()" aria-label="Toggle navigation" aria-expanded="false">
-        <span class="bar"></span>
-        <span class="bar"></span>
-        <span class="bar"></span>
-    </button>
+  <!-- PORTAL NAVIGATION BAR -->
+  <div class="portal-nav-strip">
+      <img
+          src="./img/UBC Logo.png"
+          alt="School Crest"
+          class="school-logo"
+          onerror="this.style.display='none'"
+      />
+      <button type="button" class="hamburger-btn" id="hamburgerBtn" onclick="hamburgerMenu()" aria-label="Toggle navigation" aria-expanded="false">
+          <span class="bar"></span>
+          <span class="bar"></span>
+          <span class="bar"></span>
+      </button>
 
-    <div class="portal-nav-links" id="navLinks">
-        <a href="./index.html" class="portal-nav-btn active">TimeSheet</a>
-        <a href="./approve.html" class="portal-nav-btn">Head of Exams Authorisation</a>
+      <div class="portal-nav-links" id="navLinks">
+          <a href="./index.html" class="portal-nav-btn active">Timesheet</a>
+          <a href="./approve.html" class="portal-nav-btn">Head of Exams Authorisation</a>
+      </div>
+  </div>
+
+  <!-- LOGIN CARD (Matches approve.html) -->
+  <div id="lockScreen" class="auth-card">
+    <div class="auth-card-header">
+      <h2>Invigilator Portal Sign-In</h2>
     </div>
-</div>
 
-  <div class="login-card">
-    <div class="login-banner">
-      <div class="school">UPTON-BY-CHESTER HIGH SCHOOL</div>
-      <h1>Invigilator Portal Sign-In</h1>
-      <p>Sign in with your school Google account or portal password.</p>
-    </div>
-
-    <div class="login-body">
+    <div class="auth-card-body">
+    <div class="login-divider">or sign in with Google</div>
       <!-- Option 1: Sign in with Google -->
       <div id="g_id_onload"
            data-client_id="262571534947-a44trilovefr7iipftf20v6fqdjri5t0.apps.googleusercontent.com"
@@ -58,46 +62,49 @@
         </div>
       </div>
 
-      <div class="divider">OR SIGN IN WITH PORTAL PASSWORD</div>
+      <div class="login-divider">or sign in with portal password</div>
 
       <!-- Option 2: Email + Portal Password Fallback -->
       <form id="passwordLoginForm">
-        <div class="field">
+        <div class="auth-field">
           <label for="loginEmail">School Email Address</label>
           <input type="email" id="loginEmail" placeholder="e.g. j.smith@uptonhigh.co.uk" required />
         </div>
-        <div class="field">
+        <div class="auth-field">
           <label for="loginPassword">Portal Password</label>
           <input type="password" id="loginPassword" placeholder="Enter your portal password" required />
         </div>
-        <button type="submit" class="signin-btn" id="passwordSignInBtn">Sign In with Password</button>
+        <button type="submit" class="auth-submit-btn" id="passwordSignInBtn">Sign In with Password</button>
       </form>
 
-      <div id="loginStatus" class="login-status"></div>
+      <div id="loginStatus" class="err-msg"></div>
     </div>
   </div>
 
+  <!-- SITE FOOTER -->
+  <footer class="site-footer">
+    <div>
+      <strong>Upton-by-Chester High School</strong>
+      <span>Exams Office &amp; Invigilator Portal</span>
+    </div>
+    <nav>
+      <a>Any issues, please contact ICT Helpdesk at: Helpdesk@uptonhigh.co.uk</a>
+    </nav>
+  </footer>
+
   <script src="./api.js"></script>
   <script>
-
     function hamburgerMenu() {
-    const hamburgerBtn = document.getElementById('hamburgerBtn');
-    const navLinks = document.getElementById('navLinks');
+      const hamburgerBtn = document.getElementById('hamburgerBtn');
+      const navLinks = document.getElementById('navLinks');
 
-    if (!hamburgerBtn || !navLinks) return;
+      if (!hamburgerBtn || !navLinks) return;
 
-    const isOpen = navLinks.classList.toggle('open');
-    hamburgerBtn.classList.toggle('open');
-    hamburgerBtn.setAttribute('aria-expanded', isOpen);
-}
+      const isOpen = navLinks.classList.toggle('open');
+      hamburgerBtn.classList.toggle('open');
+      hamburgerBtn.setAttribute('aria-expanded', isOpen);
+    }
 
-function setLoginStatus(msg, isError) {
-  const el = document.getElementById('loginErr');
-  if (!el) return;
-  el.textContent = msg || '';
-  el.style.display = msg ? 'block' : 'none';
-  el.style.color = isError ? '#b91c1c' : '#0d2d6c';
-}
     if (sessionStorage.getItem("ubc_invig_session")) {
       window.location.href = "./index.html";
     }
@@ -105,8 +112,8 @@ function setLoginStatus(msg, isError) {
     function showStatus(msg, isError) {
       const box = document.getElementById("loginStatus");
       box.textContent = msg;
-      box.className = "login-status " + (isError ? "err" : "info");
-      box.style.display = "block";
+      box.style.color = isError ? "#b91c1c" : "#0d2d6c";
+      box.style.display = msg ? "block" : "none";
     }
 
     // 1. Google Sign-In Callback
