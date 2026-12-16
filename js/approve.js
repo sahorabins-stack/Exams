@@ -1737,3 +1737,152 @@ window.populateSchedulePeriodDropdown = function(periods) {
   }
   if (sel._fddRebuild) sel._fddRebuild();
 };
+
+async function loadPeopleList() {
+  const container = document.getElementById('peopleList');
+  if (!container) return;
+  try {
+    const people = await callGas('getInvigilatorsDetailed', [activeAuthToken]);
+    if (!people || !people.length) {
+      container.innerHTML = '<p style="color:#6b7280;">No invigilators added yet.</p>';
+      return;
+    }
+
+    container.innerHTML = `
+      <div class="table-wrap" style="margin-top:8px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Invigilator Name</th>
+              <th>School Email</th>
+              <th>Portal Password</th>
+              <th style="width:200px;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${people.map(p => {
+              const name = typeof p === 'string' ? p : p.name;
+              const email = typeof p === 'string' ? '—' : (p.email || '—');
+              const password = typeof p === 'string' ? '' : (p.password || '');
+              return `
+                <tr>
+                  <td><strong>${escapeHtml(name)}</strong></td>
+                  <td>${escapeHtml(email)}</td>
+                  <td>
+                    ${password
+                      ? `<div class="pw-copy-wrap">
+                           <span style="background:#f1f5f9; border:1px solid #cbd5e1; padding:3px 9px; border-radius:6px; font-weight:700; color:#0d2d6c;">${escapeHtml(password)}</span>
+                           <button type="button" class="copy-pw-btn" data-pw="${escapeHtml(password)}" onclick="copyPassword(this, this.dataset.pw)">Copy</button>
+                         </div>`
+                      : `<span style="color:#b45309; font-weight:700;">No password yet</span>`}
+                  </td>
+                  <td style="white-space:nowrap;">
+                    <button type="button" class="edit-btn" data-name="${escapeHtml(name)}"
+                      onclick="resetPersonPassword(this.dataset.name)">New password</button>
+                    <button type="button" class="delete-btn" data-name="${escapeHtml(name)}"
+                      onclick="removePerson(this.dataset.name)">Remove</button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+window.addPerson = async function() {
+  const nameInput = document.getElementById('newPersonName');
+  const emailInput = document.getElementById('newPersonEmail');
+  const statusEl = document.getElementById('peopleStatusMsg');
+
+  const name = nameInput.value.trim();
+  const email = (emailInput?.value || '').trim().toLowerCase();
+
+  if (!name) {
+    statusEl.style.color = '#b91c1c';
+    statusEl.textContent = 'Please enter the invigilator’s full name.';
+    return;
+  }
+  if (!email || !email.includes('@')) {
+    statusEl.style.color = '#b91c1c';
+    statusEl.textContent = 'Please enter a valid school email address.';
+    return;
+  }
+
+  statusEl.style.color = '#0d2d6c';
+  statusEl.textContent = 'Adding invigilator and generating portal password...';
+
+  try {
+    const created = await callGas('addInvigilator', [activeAuthToken, name, activeManagerName, email]);
+    nameInput.value = '';
+    if (emailInput) emailInput.value = '';
+
+    statusEl.style.color = '#15803d';
+    statusEl.innerHTML = `
+      Added ${escapeHtml(created.name)} (${escapeHtml(created.email)}) — Portal Password:
+      <strong style="color:#0d2d6c;">${escapeHtml(created.password)}</strong>
+      <button type="button" class="copy-pw-btn" style="margin-left:8px;" data-pw="${escapeHtml(created.password)}" onclick="copyPassword(this, this.dataset.pw)">Copy Password</button>
+    `;
+    loadPeopleList();
+  } catch (err) {
+    statusEl.style.color = '#b91c1c';
+    statusEl.textContent = err && err.message ? err.message : String(err);
+  }
+};
+
+window.resetPersonPassword = async function(name) {
+  if (!confirm(`Generate a new portal password for ${name}?\n\nTheir old password will stop working straight away.`)) return;
+  const statusEl = document.getElementById('peopleStatusMsg');
+  try {
+    const updated = await callGas('resetInvigilatorPassword', [activeAuthToken, name]);
+    statusEl.style.color = '#15803d';
+    statusEl.innerHTML = `
+      New password for ${escapeHtml(updated.name)}:
+      <strong style="color:#0d2d6c;">${escapeHtml(updated.password)}</strong>
+      <button type="button" class="copy-pw-btn" style="margin-left:8px;" data-pw="${escapeHtml(updated.password)}" onclick="copyPassword(this, this.dataset.pw)">Copy Password</button>
+    `;
+    loadPeopleList();
+  } catch (err) {
+    handleSessionError(err);
+  }
+};
+
+window.copyPassword = function(btn, password) {
+  if (!password) return;
+
+  const markCopied = () => {
+    const originalText = btn.textContent;
+    btn.textContent = '✓ Copied';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = originalText;
+      btn.classList.remove('copied');
+    }, 1800);
+  };
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(password).then(markCopied).catch(() => fallbackCopy(password, markCopied));
+  } else {
+    fallbackCopy(password, markCopied);
+  }
+};
+
+function fallbackCopy(text, onSuccess) {
+  const temp = document.createElement('textarea');
+  temp.value = text;
+  temp.style.position = 'fixed';
+  temp.style.opacity = '0';
+  document.body.appendChild(temp);
+  temp.select();
+  try {
+    document.execCommand('copy');
+    onSuccess();
+  } catch (err) {
+    console.error('Failed to copy password:', err);
+  }
+  document.body.removeChild(temp);
+}

@@ -40,6 +40,7 @@
             </div>
 
             <div class="auth-card-body">
+                <div class="login-divider">sign in with google</div>
                 <!-- Option 1: Sign in with Google -->
                 <div
                     id="g_id_onload"
@@ -325,25 +326,25 @@
                     </div>
                 </div>
 
-                <!-- TAB 4: INVIGILATOR LIST MANAGER -->
-               <div id="peopleView" style="display:none;">
+    <!-- TAB 4: INVIGILATOR LIST MANAGER -->
+    <div id="peopleView" style="display:none;">
   <h3>Manage Invigilators</h3>
   <p style="color:#6b7280; font-size:13px; margin-bottom:12px;">
     Enter the invigilator's full name and school email. A portal password (two colours + 3 numbers) will be generated automatically.
   </p>
 
-  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+ <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
     <input type="text" class="fancy" id="newPersonName" placeholder="Full Name (e.g. Jane Smith)" style="flex:1; min-width:180px;">
-    <input type="email"class="newPersonEmail" id="newPersonEmail" placeholder="School Email (e.g. j.smith@uptonhigh.co.uk)">
+    <input type="email" class="newPersonEmail" id="newPersonEmail" placeholder="School Email (e.g. j.smith@uptonhigh.co.uk)">
     <button type="button" class="bulk-btn" onclick="addPerson()">Add &amp; Generate Password</button>
-  </div>
+    <div id="peopleStatusMsg" style="font-size:13px; font-weight:600; margin-bottom:12px;"></div>
+  <div id="peopleList">
 
-  <div id="peopleStatusMsg" style="font-size:13px; font-weight:600; margin-bottom:12px;"></div>
-  <div id="peopleList"></div>
+      </div>
+    </div>
+  </div>
 </div>
-                </div>
-            </div>
-        </div>
+            
 
         <!-- EDIT CLAIM MODAL -->
         <div id="editModal" class="modal-backdrop">
